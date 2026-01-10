@@ -1,0 +1,79 @@
+stages:
+  - build
+
+# Global variables
+variables:
+  NODE_ENV: production
+  ENV: PROD
+  SHORT_CODE: prod123
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - node_modules/
+    - ios/Pods/
+
+before_script:
+  # Set encoding
+  - export LANG=en_US.UTF-8
+  # Install JS dependencies
+  - yarn install --frozen-lockfile
+  # Create .env dynamically for react-native-config
+  - echo "ENV=$ENV" > .env
+  - echo "SHORT_CODE=$SHORT_CODE" >> .env
+
+##################################################
+# ANDROID BUILD JOB
+##################################################
+android_release:
+  stage: build
+  image: gradle:8.3-jdk17
+  only:
+    - release/mobile # Trigger only on this branch
+  script:
+    - echo "⚠️ Android release check: versionCode/versionName updated and ENV=PROD"
+    - cd android
+    # Clean build
+    - ./gradlew clean
+    # Build APK and AAB
+    - ./gradlew assembleRelease
+    - ./gradlew bundleRelease
+  artifacts:
+    paths:
+      - android/app/build/outputs/apk/release/*.apk
+      - android/app/build/outputs/bundle/release/*.aab
+    expire_in: 1 week
+
+##################################################
+# iOS BUILD JOB
+##################################################
+ios_release:
+  stage: build
+  image: appleboy/xcode:14.2
+  only:
+    - release/mobile
+  before_script:
+    - gem install cocoapods
+    - cd ios
+    - pod install --repo-update
+    - cd ..
+  script:
+    - echo "⚠️ iOS release check: version & ENV=PROD"
+    - cd ios
+    # Clean previous build
+    - xcodebuild clean -workspace MyApp.xcworkspace -scheme MyApp -configuration Release
+    # Archive
+    - xcodebuild archive \
+      -workspace MyApp.xcworkspace \
+      -scheme MyApp \
+      -configuration Release \
+      -archivePath $PWD/build/MyApp.xcarchive
+    # Export IPA
+    - xcodebuild -exportArchive \
+      -archivePath $PWD/build/MyApp.xcarchive \
+      -exportOptionsPlist ExportOptions.plist \
+      -exportPath $PWD/build
+  artifacts:
+    paths:
+      - ios/build/*.ipa
+    expire_in: 1 week

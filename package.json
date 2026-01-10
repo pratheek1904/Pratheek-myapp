@@ -2,16 +2,29 @@
   "name": "MyApp",
   "version": "0.0.1",
   "private": true,
-  "scripts": {
+ "scripts": {
     "android": "react-native run-android",
     "ios": "react-native run-ios",
     "lint": "eslint .",
     "start": "react-native start",
-    "test": "jest"
+    "test": "jest",
+    "metro": "react-native start --reset-cache",
+    "clear":"cd android && ./gradlew clean && cd .. && rm -rf ios/Pods ios/build android/.gradle android/build",
+    "i": "yarn install --frozen-lockfile && yarn pod && yarn clear && yarn metro",
+    "clean": "rm -rf node_modules && rm -f ios/Podfile.lock && yarn i",
+    "debug": "react-native start --experimental-debugger",
+    "apk": "cd android && ./gradlew assembleRelease",
+    "aab": "read -p \"🚨 Release check: versionCode && version number updated and ENV=PROD? (y/N): \" ans && [ \"$ans\" = \"y\" ] && cd android && ./gradlew bundleRelease",
+    "open": "open android/app/build/outputs/apk/release/",
+    "open-aab": "open android/app/build/outputs/bundle/release/",
+    "clear-data": "adb shell pm clear com.apparelgroups.vsfa",
+    "pod": "cd ios && pod install && cd ..",
+    "link-fonts": "react-native-asset"
   },
   "dependencies": {
     "react": "19.0.0",
-    "react-native": "0.79.0"
+    "react-native": "0.79.0",
+    "react-native-config": "^1.6.1"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
