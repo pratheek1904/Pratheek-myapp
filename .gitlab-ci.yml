@@ -14,9 +14,7 @@ cache:
     - ios/Pods/
 
 before_script:
-  # Set encoding
   - export LANG=en_US.UTF-8
-  # Install JS dependencies
   - yarn install --frozen-lockfile
   # Create .env dynamically for react-native-config
   - echo "ENV=$ENV" > .env
@@ -28,14 +26,12 @@ before_script:
 android_release:
   stage: build
   image: gradle:8.3-jdk17
-  only:
-    - release/mobile # Trigger only on this branch
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "release/mobile"'
   script:
     - echo "⚠️ Android release check: versionCode/versionName updated and ENV=PROD"
     - cd android
-    # Clean build
     - ./gradlew clean
-    # Build APK and AAB
     - ./gradlew assembleRelease
     - ./gradlew bundleRelease
   artifacts:
@@ -50,8 +46,8 @@ android_release:
 ios_release:
   stage: build
   image: appleboy/xcode:14.2
-  only:
-    - release/mobile
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "release/mobile"'
   before_script:
     - gem install cocoapods
     - cd ios
@@ -60,19 +56,9 @@ ios_release:
   script:
     - echo "⚠️ iOS release check: version & ENV=PROD"
     - cd ios
-    # Clean previous build
     - xcodebuild clean -workspace MyApp.xcworkspace -scheme MyApp -configuration Release
-    # Archive
-    - xcodebuild archive \
-      -workspace MyApp.xcworkspace \
-      -scheme MyApp \
-      -configuration Release \
-      -archivePath $PWD/build/MyApp.xcarchive
-    # Export IPA
-    - xcodebuild -exportArchive \
-      -archivePath $PWD/build/MyApp.xcarchive \
-      -exportOptionsPlist ExportOptions.plist \
-      -exportPath $PWD/build
+    - xcodebuild archive -workspace MyApp.xcworkspace -scheme MyApp -configuration Release -archivePath $PWD/build/MyApp.xcarchive
+    - xcodebuild -exportArchive -archivePath $PWD/build/MyApp.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath $PWD/build
   artifacts:
     paths:
       - ios/build/*.ipa
