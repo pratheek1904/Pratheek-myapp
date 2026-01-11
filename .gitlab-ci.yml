@@ -1,3 +1,16 @@
+stages:
+  - test
+  - build
+
+js_install_check:
+  stage: test
+  image: node:18
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - echo "Checking dependencies"
+    - yarn install --frozen-lockfile
+
 android_release:
   stage: build
   image: reactnativecommunity/react-native-android
