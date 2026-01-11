@@ -1,32 +1,33 @@
 stages:
-  - test
-  - build
+  - sanity_check
+  - android_build
+  - ios_build
 
-# 1️⃣ Install JS dependencies (test stage)
-js_install:
-  stage: test
+# 1️⃣ Sanity check stage (JS dependencies)
+sanity_check:
+  stage: sanity_check
   image: node:18
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == "release/mobile"'
   script:
-    - echo "Installing JS dependencies"
+    - echo "Installing JS dependencies for sanity check"
     - yarn install --frozen-lockfile
   cache:
     key: ${CI_COMMIT_REF_SLUG}
     paths:
       - node_modules/
 
-# 2️⃣ Android release build (build stage)
+# 2️⃣ Android build stage
 android_release:
-  stage: build
+  stage: android_build
   image: reactnativecommunity/react-native-android
   rules:
     - if: '$CI_COMMIT_BRANCH == "release/mobile"'
   dependencies:
-    - js_install
+    - sanity_check
   before_script:
-    # Install Yarn in this image
-    - npm install -g yarn
+    - echo "Ensuring node_modules exist for Gradle plugin"
+    - yarn install --frozen-lockfile
   script: |
     echo "Building Android APK & AAB"
     cd android
@@ -34,21 +35,17 @@ android_release:
     ./gradlew clean
     ./gradlew assembleRelease
     ./gradlew bundleRelease
-  artifacts:
-    paths:
-      - android/app/build/outputs/apk/release/*.apk
-      - android/app/build/outputs/bundle/release/*.aab
-    expire_in: 1 week
 
-# 3️⃣ iOS release build (build stage)
+
+# 3️⃣ iOS build stage
 ios_release:
-  stage: build
-  image: ruby:3.2 # For CocoaPods
+  stage: ios_build
+  image: ruby:3.2
   rules:
     - if: '$CI_COMMIT_BRANCH == "release/mobile"'
   dependencies:
-    - js_install
-    - android_release   # ensures Android completes before iOS
+    - sanity_check
+    - android_release
   before_script:
     - gem install cocoapods
   script: |
