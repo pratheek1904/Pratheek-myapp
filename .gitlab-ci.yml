@@ -1,35 +1,10 @@
-stages:
-  - build
-
-# Global variables
-variables:
-  NODE_ENV: production
-  ENV: PROD
-  SHORT_CODE: prod123
-
-cache:
-  key: ${CI_COMMIT_REF_SLUG}
-  paths:
-    - node_modules/
-    - ios/Pods/
-
-before_script:
-  - export LANG=en_US.UTF-8
-  - yarn install --frozen-lockfile
-  # Create .env dynamically for react-native-config
-  - echo "ENV=$ENV" > .env
-  - echo "SHORT_CODE=$SHORT_CODE" >> .env
-
-##################################################
-# ANDROID BUILD JOB
-##################################################
 android_release:
   stage: build
   image: gradle:8.3-jdk17
   rules:
-    - if: '$CI_COMMIT_BRANCH == "release/mobile"'
+    - if: '$CI_COMMIT_BRANCH == "mobile-dev"'
   script:
-    - echo "⚠️ Android release check: versionCode/versionName updated and ENV=PROD"
+    - echo "⚠️ Android dev build: APK & AAB"
     - cd android
     - ./gradlew clean
     - ./gradlew assembleRelease
@@ -38,28 +13,4 @@ android_release:
     paths:
       - android/app/build/outputs/apk/release/*.apk
       - android/app/build/outputs/bundle/release/*.aab
-    expire_in: 1 week
-
-##################################################
-# iOS BUILD JOB
-##################################################
-ios_release:
-  stage: build
-  image: appleboy/xcode:14.2
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "release/mobile"'
-  before_script:
-    - gem install cocoapods
-    - cd ios
-    - pod install --repo-update
-    - cd ..
-  script:
-    - echo "⚠️ iOS release check: version & ENV=PROD"
-    - cd ios
-    - xcodebuild clean -workspace MyApp.xcworkspace -scheme MyApp -configuration Release
-    - xcodebuild archive -workspace MyApp.xcworkspace -scheme MyApp -configuration Release -archivePath $PWD/build/MyApp.xcarchive
-    - xcodebuild -exportArchive -archivePath $PWD/build/MyApp.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath $PWD/build
-  artifacts:
-    paths:
-      - ios/build/*.ipa
     expire_in: 1 week
