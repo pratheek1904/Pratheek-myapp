@@ -3,12 +3,12 @@ android_release:
   image: gradle:8.3-jdk17
   rules:
     - if: '$CI_COMMIT_BRANCH == "mobile-dev"'
-  script:
-    - echo "⚠️ Android dev build: APK & AAB"
-    - cd android
-    - ./gradlew clean
-    - ./gradlew assembleRelease
-    - ./gradlew bundleRelease
+  script: |
+    echo "Android dev build: APK & AAB"
+    cd android
+    ./gradlew clean
+    ./gradlew assembleRelease
+    ./gradlew bundleRelease
   artifacts:
     paths:
       - android/app/build/outputs/apk/release/*.apk
