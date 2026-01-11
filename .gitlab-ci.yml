@@ -36,17 +36,16 @@ android_release:
     ./gradlew assembleRelease
     ./gradlew bundleRelease
 
-
-# 3️⃣ iOS build stage
 ios_release:
   stage: ios_build
-  image: ruby:3.2
+  image: node:18-bullseye # Node + Yarn
   rules:
     - if: '$CI_COMMIT_BRANCH == "release/mobile"'
   dependencies:
     - sanity_check
     - android_release
   before_script:
+    # Install CocoaPods
     - gem install cocoapods
   script: |
     echo "Installing JS dependencies"
