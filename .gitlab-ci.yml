@@ -3,9 +3,15 @@ android_release:
   image: cimg/android:2023.10
   rules:
     - if: '$CI_COMMIT_BRANCH == "mobile-dev"'
+  before_script:
+    - curl -fsSL https://deb.nodesource.com/setup_18.x | bash -
+    - apt-get install -y nodejs
+    - npm install -g yarn
+    - yarn install --frozen-lockfile
   script: |
     echo "Android dev build: APK & AAB"
     cd android
+    chmod +x gradlew
     ./gradlew clean
     ./gradlew assembleRelease
     ./gradlew bundleRelease
