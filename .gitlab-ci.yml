@@ -31,7 +31,7 @@ android_release:
       - android/app/build/outputs/apk/release/*.apk
       - android/app/build/outputs/bundle/release/*.aab
     expire_in: 1 week
-    
+
 ios_release:
   stage: build
   rules:
@@ -59,3 +59,8 @@ ios_release:
       -archivePath build/YourApp.xcarchive \
       -exportOptionsPlist ExportOptions.plist \
       -exportPath build/ipa
+      
+  artifacts:
+    paths:
+      - ios/build/ipa/*.ipa
+    expire_in: 1 week
