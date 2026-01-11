@@ -2,7 +2,7 @@ stages:
   - test
   - build
 
-# Job to install JS dependencies and cache them
+# 1️⃣ Install JS dependencies (test stage)
 js_install:
   stage: test
   image: node:18
@@ -16,7 +16,7 @@ js_install:
     paths:
       - node_modules/
 
-# Android release build
+# 2️⃣ Android release build (build stage)
 android_release:
   stage: build
   image: reactnativecommunity/react-native-android
@@ -25,7 +25,7 @@ android_release:
   dependencies:
     - js_install
   before_script:
-    # Install Yarn (fixes yarn not found)
+    # Install Yarn in this image
     - npm install -g yarn
   script: |
     echo "Building Android APK & AAB"
@@ -40,14 +40,15 @@ android_release:
       - android/app/build/outputs/bundle/release/*.aab
     expire_in: 1 week
 
-# iOS release build
+# 3️⃣ iOS release build (build stage)
 ios_release:
   stage: build
-  image: ruby:3.2 # Needed for CocoaPods
+  image: ruby:3.2 # For CocoaPods
   rules:
     - if: '$CI_COMMIT_BRANCH == "release/mobile"'
   dependencies:
     - js_install
+    - android_release   # ensures Android completes before iOS
   before_script:
     - gem install cocoapods
   script: |
