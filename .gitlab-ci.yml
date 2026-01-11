@@ -2,24 +2,32 @@ stages:
   - test
   - build
 
-js_install_check:
+# Job to install JS dependencies and cache them
+js_install:
   stage: test
   image: node:18
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == "release/mobile"'
   script:
-    - echo "Checking dependencies"
+    - echo "Installing JS dependencies"
     - yarn install --frozen-lockfile
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - node_modules/
 
+# Android release build
 android_release:
   stage: build
   image: reactnativecommunity/react-native-android
   rules:
     - if: '$CI_COMMIT_BRANCH == "release/mobile"'
+  dependencies:
+    - js_install
+  before_script:
+    # Install Yarn (fixes yarn not found)
+    - npm install -g yarn
   script: |
-    echo "Installing JS dependencies"
-    yarn install --frozen-lockfile
-
     echo "Building Android APK & AAB"
     cd android
     chmod +x gradlew
@@ -32,10 +40,16 @@ android_release:
       - android/app/build/outputs/bundle/release/*.aab
     expire_in: 1 week
 
+# iOS release build
 ios_release:
   stage: build
+  image: ruby:3.2 # Needed for CocoaPods
   rules:
     - if: '$CI_COMMIT_BRANCH == "release/mobile"'
+  dependencies:
+    - js_install
+  before_script:
+    - gem install cocoapods
   script: |
     echo "Installing JS dependencies"
     yarn install --frozen-lockfile
@@ -59,7 +73,6 @@ ios_release:
       -archivePath build/YourApp.xcarchive \
       -exportOptionsPlist ExportOptions.plist \
       -exportPath build/ipa
-      
   artifacts:
     paths:
       - ios/build/ipa/*.ipa
