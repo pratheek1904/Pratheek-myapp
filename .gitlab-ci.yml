@@ -31,3 +31,31 @@ android_release:
       - android/app/build/outputs/apk/release/*.apk
       - android/app/build/outputs/bundle/release/*.aab
     expire_in: 1 week
+    
+ios_release:
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "release/mobile"'
+  script: |
+    echo "Installing JS dependencies"
+    yarn install --frozen-lockfile
+
+    echo "Cleaning old iOS pods"
+    cd ios
+    rm -f Podfile.lock
+    pod install
+
+    echo "Building iOS IPA"
+    xcodebuild \
+      -workspace YourApp.xcworkspace \
+      -scheme YourApp \
+      -configuration Release \
+      -sdk iphoneos \
+      -archivePath build/YourApp.xcarchive \
+      archive
+
+    xcodebuild \
+      -exportArchive \
+      -archivePath build/YourApp.xcarchive \
+      -exportOptionsPlist ExportOptions.plist \
+      -exportPath build/ipa
