@@ -1,15 +1,13 @@
 android_release:
   stage: build
-  image: cimg/android:2023.10
+  image: reactnativecommunity/react-native-android
   rules:
     - if: '$CI_COMMIT_BRANCH == "mobile-dev"'
-  before_script:
-    - curl -fsSL https://deb.nodesource.com/setup_18.x | bash -
-    - apt-get install -y nodejs
-    - npm install -g yarn
-    - yarn install --frozen-lockfile
   script: |
-    echo "Android dev build: APK & AAB"
+    echo "Installing JS dependencies"
+    yarn install --frozen-lockfile
+
+    echo "Building Android APK & AAB"
     cd android
     chmod +x gradlew
     ./gradlew clean
