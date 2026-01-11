@@ -1,6 +1,6 @@
 android_release:
   stage: build
-  image: gradle:8.3-jdk17
+  image: cimg/android:2023.10
   rules:
     - if: '$CI_COMMIT_BRANCH == "mobile-dev"'
   script: |
