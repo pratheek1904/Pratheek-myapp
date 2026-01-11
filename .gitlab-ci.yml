@@ -2,7 +2,7 @@ android_release:
   stage: build
   image: reactnativecommunity/react-native-android
   rules:
-    - if: '$CI_COMMIT_BRANCH == "mobile-dev"'
+    - if: '$CI_COMMIT_BRANCH == "release/mobile"'
   script: |
     echo "Installing JS dependencies"
     yarn install --frozen-lockfile
