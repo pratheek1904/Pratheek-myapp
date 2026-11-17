@@ -29,6 +29,8 @@ android_release:
     - echo "Ensuring node_modules exist for Gradle plugin"
     - yarn install --frozen-lockfile
   script: |
+    echo "Generating prod environment config"
+    node scripts/setup.js prod
     echo "Building Android APK & AAB"
     cd android
     chmod +x gradlew
@@ -50,6 +52,9 @@ ios_release:
   script: |
     echo "Installing JS dependencies"
     yarn install --frozen-lockfile
+
+    echo "Generating prod environment config"
+    node scripts/setup.js prod
 
     echo "Cleaning old iOS pods"
     cd ios

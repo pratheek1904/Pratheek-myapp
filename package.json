@@ -14,11 +14,15 @@
     "clean": "rm -rf node_modules && rm -f ios/Podfile.lock && yarn i",
     "debug": "react-native start --experimental-debugger",
     "apk": "cd android && ./gradlew assembleRelease",
-    "aab": "read -p \"🚨 Release check: versionCode && version number updated and ENV=PROD? (y/N): \" ans && [ \"$ans\" = \"y\" ] && cd android && ./gradlew bundleRelease",
+    "aab": "read -p \"🚨 Release check: BUILD/VERSION bumped in environment/prod and `yarn setup prod` run? (y/N): \" ans && [ \"$ans\" = \"y\" ] && cd android && ./gradlew bundleRelease",
     "open": "open android/app/build/outputs/apk/release/",
     "open-aab": "open android/app/build/outputs/bundle/release/",
     "clear-data": "adb shell pm clear com.apparelgroups.vsfa",
     "pod": "cd ios && pod install && cd ..",
+    "setup": "node scripts/setup.js",
+    "dev": "yarn install --frozen-lockfile && yarn setup dev && yarn pod && yarn metro",
+    "uat": "yarn install --frozen-lockfile && yarn setup uat && yarn pod && yarn metro",
+    "prod": "yarn install --frozen-lockfile && yarn setup prod && yarn pod && yarn metro",
     "link-fonts": "react-native-asset"
   },
   "dependencies": {

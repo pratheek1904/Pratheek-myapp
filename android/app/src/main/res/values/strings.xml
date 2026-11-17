@@ -1,3 +1,3 @@
 <resources>
-    <string name="app_name">MyApp</string>
+    <!-- app_name is set per environment from .env in android/app/build.gradle -->
 </resources>

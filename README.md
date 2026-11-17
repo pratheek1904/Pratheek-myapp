@@ -191,3 +191,28 @@ To learn more about React Native, take a look at the following resources:
 - [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
 - [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
 >>>>>>> 4b762c8 (Initial commit)
+
+## Environments (dev / uat / prod)
+
+There are no build flavours or extra schemes. The selected environment is written into generated files before you build.
+
+```bash
+yarn dev     # yarn install + yarn setup dev  + pod install + metro
+yarn uat
+yarn prod
+yarn setup <env>   # only regenerate the config files
+```
+
+| Source (committed) | Purpose |
+|---|---|
+| `environment/<env>/app.config.json` | `VERSION`, `BUILD` (optional `IOS_*` / `ANDROID_*` overrides) |
+| `environment/<env>/env.config.json` | `APP_NAME`, `IOS_BUNDLE_ID`, `ANDROID_APPLICATION_ID`, API values such as `SHORT_CODE` |
+| `environment/<env>/secrets.json` | Optional, git-ignored; overrides the files above |
+
+`scripts/setup.js` merges them and generates these git-ignored files:
+
+- `.env`: read by `react-native-config`. JS uses `Config.KEY`, and `android/app/build.gradle` uses it for `applicationId`, `versionCode`, `versionName` and `app_name`.
+- `ios/Config.xcconfig`: included by `ios/DebugConfig.xcconfig` / `ios/ReleaseConfig.xcconfig`, and supplies `BUNDLE_ID`, `VERSION`, `BUILD_NUMBER` and `APP_NAME`.
+
+After switching environments, rebuild the native app (`yarn ios` / `yarn android`). Reloading Metro is not enough.
+To add a key, put it in `env.config.json` and read it as `Config.KEY` in JS.
