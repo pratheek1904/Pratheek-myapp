@@ -8,13 +8,15 @@
     "lint": "eslint .",
     "start": "react-native start",
     "test": "jest",
-    "build:apk": "cd android && ./gradlew assembleRelease",
-    "build:apk:debug": "cd android && ./gradlew assembleDebug"
+    "apk": "cd android && ./gradlew assembleRelease",
+    "build:apk:debug": "cd android && ./gradlew assembleDebug",
+    "OTA": "bash commands/bundle-android.sh"
   },
   "dependencies": {
     "@react-native-community/datetimepicker": "^9.2.1",
     "react": "19.0.0",
     "react-native": "0.79.0",
+    "react-native-fs": "^2.20.0",
     "react-native-health": "^1.19.0",
     "react-native-health-connect": "^4.1.3"
   },

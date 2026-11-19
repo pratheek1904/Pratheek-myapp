@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 
-import healthService from '../health/healthService';
+import healthService from '../Screens/health/healthService';
 import DateTimeField from './DateTimeField';
 
 const {providerName} = healthService;

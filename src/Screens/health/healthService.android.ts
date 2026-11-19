@@ -4,12 +4,13 @@ import {
   initialize,
   insertRecords,
   Permission,
+  readRecords,
   RecordingMethod,
   requestPermission,
   SdkAvailabilityStatus,
 } from 'react-native-health-connect';
 
-import type {HealthService} from './healthService';
+import type {HealthService, StepSample} from './healthService';
 
 const requiredPermissions: Permission[] = [
   {accessType: 'read', recordType: 'Steps'},
@@ -65,17 +66,56 @@ const healthService: HealthService = {
     }
   },
 
-  async getDaySteps(day) {
+  async getDaySteps(day, {excludeManual = false} = {}) {
+    const start = startOfDay(day);
+    const end = endOfDay(day);
     // Aggregation de-duplicates overlapping data from multiple apps.
     const result = await aggregateRecord({
       recordType: 'Steps',
       timeRangeFilter: {
         operator: 'between',
-        startTime: startOfDay(day).toISOString(),
-        endTime: endOfDay(day).toISOString(),
+        startTime: start.toISOString(),
+        endTime: end.toISOString(),
       },
     });
-    return result.COUNT_TOTAL;
+    if (!excludeManual) {
+      return result.COUNT_TOTAL;
+    }
+    // Health Connect can't aggregate by recording method, so subtract the
+    // manually entered records from the de-duplicated total.
+    const samples = await healthService.getStepSamples(start, end);
+    const manual = samples
+      .filter(s => s.isManual)
+      .reduce((sum, s) => sum + s.count, 0);
+    return Math.max(0, result.COUNT_TOTAL - manual);
+  },
+
+  async getStepSamples(start, end) {
+    const samples: StepSample[] = [];
+    let pageToken: string | undefined;
+    do {
+      const page = await readRecords('Steps', {
+        timeRangeFilter: {
+          operator: 'between',
+          startTime: start.toISOString(),
+          endTime: end.toISOString(),
+        },
+        pageToken,
+      });
+      for (const r of page.records) {
+        samples.push({
+          count: r.count,
+          start: new Date(r.startTime),
+          end: new Date(r.endTime),
+          source: r.metadata?.dataOrigin ?? 'unknown',
+          isManual:
+            r.metadata?.recordingMethod ===
+            RecordingMethod.RECORDING_METHOD_MANUAL_ENTRY,
+        });
+      }
+      pageToken = page.pageToken || undefined;
+    } while (pageToken);
+    return samples;
   },
 
   async saveSteps(count, start, end) {

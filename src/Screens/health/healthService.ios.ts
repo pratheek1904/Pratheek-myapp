@@ -3,11 +3,22 @@ import HealthKit, {
   AppleHealthKit as AppleHealthKitApi,
   HealthInputOptions,
   HealthKitPermissions,
+  HealthObserver,
   HealthValue,
   HealthValueOptions,
 } from 'react-native-health';
 
-import type {HealthService} from './healthService';
+import type {HealthService, StepSample} from './healthService';
+
+// Shape of each item getSamples returns for StepCount. `tracked` is false when
+// the sample has HKMetadataKeyWasUserEntered set (added by hand in Health).
+interface RawStepSample {
+  quantity: number;
+  tracked: boolean;
+  sourceName: string;
+  start: string;
+  end: string;
+}
 
 // react-native-health copies the native module's methods with Object.assign,
 // which copies nothing under the New Architecture (methods aren't enumerable).
@@ -37,10 +48,10 @@ const healthService: HealthService = {
     });
   },
 
-  getDaySteps(day) {
+  getDaySteps(day, {excludeManual = false} = {}) {
     const options: HealthInputOptions = {
       date: day.toISOString(),
-      includeManuallyAdded: true,
+      includeManuallyAdded: !excludeManual,
     };
     return new Promise(resolve => {
       AppleHealthKit.getStepCount(
@@ -50,6 +61,35 @@ const healthService: HealthService = {
           resolve(err ? 0 : Math.round(result.value));
         },
       );
+    });
+  },
+
+  getStepSamples(start, end) {
+    const options: HealthInputOptions = {
+      // "Walking" maps to HKQuantityTypeIdentifierStepCount natively.
+      type: 'Walking' as HealthObserver,
+      startDate: start.toISOString(),
+      endDate: end.toISOString(),
+      ascending: true,
+    };
+    return new Promise((resolve, reject) => {
+      AppleHealthKit.getSamples(options, (err: string, results: unknown) => {
+        if (err) {
+          reject(new Error(String(err)));
+          return;
+        }
+        resolve(
+          (results as RawStepSample[]).map(
+            (s): StepSample => ({
+              count: Math.round(s.quantity),
+              start: new Date(s.start),
+              end: new Date(s.end),
+              source: s.sourceName,
+              isManual: !s.tracked,
+            }),
+          ),
+        );
+      });
     });
   },
 
